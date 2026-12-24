@@ -40,7 +40,7 @@
     src: jail.conf.j2
     dest: '{{ fail2ban_jail_path }}/{{ item.key }}.conf'
     mode: '0644'
-  loop: '{{ fail2ban_jails | dict2items }}'
+  loop: '{{ (fail2ban_jails or {}) | dict2items }}'
   loop_control:
     label: "{{ item.key }}"
   notify: restart_fail2ban
@@ -49,7 +49,7 @@
   ansible.builtin.file:
     path: '{{ fail2ban_jail_path }}/{{ item.key | default(item) }}.conf'
     state: absent
-  loop: '{{ remove_fail2ban_jails | flatten(levels=1) }}'
+  loop: '{{ [remove_fail2ban_jails] | flatten(levels=2, skip_nulls=false) }}'
   loop_control:
     label: "{{ item.key | default(item) }}"
   notify: restart_fail2ban

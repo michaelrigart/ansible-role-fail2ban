@@ -29,7 +29,7 @@ fail2ban_pkg_version: specify the specific package version you wish to install. 
 fail2ban_service_state: indicates the service state; Allowed setting: started, stopped
 fail2ban_service_enabled: indicates if service needs to be enabled on boot; Allowed settings: true, false
 fail2ban_config: is a dict that can hold all settings for your jail.local file
-fail2ban_jails: is a dict that can hold all jail configuration that goes in your jail.d directory (one jail per file). The dict key will be used as section name. Set the filter key only when the jail uses another filter than fail2ban's default for it, which is the filter with the name of the jail. The mode key selects a filter mode, for filters that have modes. All *.conf files under files/filters are copied to the remote host(s) as custom filters
+fail2ban_jails: is a dict that can hold all jail configuration that goes in your jail.d directory (one jail per file). The dict key will be used as section name. Set the filter key only when the jail uses another filter than fail2ban's default for it, which is usually the filter with the name of the jail. The mode key selects a filter mode, for filters that have modes. All *.conf files under files/filters are copied to the remote host(s) as custom filters
 remove_fail2ban_jails: list with the names of custom fail2ban jails defined in the jail.d folder that should be removed
 fail2ban_actions: holds a list with all custom actions that need to be copied to the remote host(s). Your custom actions should be stored under files/actions
 ```

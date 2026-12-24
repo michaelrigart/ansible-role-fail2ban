@@ -119,9 +119,27 @@ Inputs the spec implies, each pinned in Task 1:
   expected failure `object of type 'str' has no attribute 'key'`. Then use
   `item.key | default(item)` in that task. Expected: `tests/converge.sh debian:13` and
   `tests/converge.sh ubuntu:24.04` exit 0.
-- [ ] **Step 9: Revert checks.** One at a time, undo and see `converge.sh` fail, then restore: the
-  forced `filter` line, `listen: restart_fail2ban`, the missing `mode` (set `0644`), the version in the
-  package name, and the single package task (restore the two original ones).
+- [ ] **Step 9: Revert checks.** Break one thing at a time in a scratch copy of the role, run only the
+  named playbook or check against a converged container, and see exactly the named check fail:
+
+  | Broken on purpose | Run | Must fail at |
+  |---|---|---|
+  | `mode: ddos` dropped from the defaults | `test.yml` | the `ddos` rules assertion |
+  | `sshd-ddos` jail back in the defaults | `test.yml` | `fail2ban-client -t` |
+  | `filter = <jail name>` forced again | `custom.yml` | `fail2ban-client -t`, for `postfix-sasl` |
+  | the jail's own `filter` key not written | `custom.yml` | `fail2ban-client -t`, for `other-app` |
+  | custom filters not uploaded | `custom.yml`, new container | `fail2ban-client -t`, for `custom-app` |
+  | `maxretry` not written | `custom.yml` | the `maxretry` assertion |
+  | the `fail2ban_actions` condition removed | `custom.yml` | the `unlisted.conf` assertion |
+  | `mode: '0644'` on the action upload | `custom.yml` | the `listed.conf` mode assertion |
+  | only `{key: name}` accepted for removal | `custom.yml` | the removal task, on a plain name |
+  | only plain names accepted for removal | `custom.yml` | the `legacy.conf` assertion |
+  | `listen: restart_fail2ban` removed | `custom.yml`, new container | the planting task's notify |
+  | the version left out of the package name | package check 1 | the play passes, so the script fails |
+  | the two original package tasks restored | package check 2 | fail2ban is still installed |
+  | a bare `ansible_os_family` | `converge.sh` | the deprecation check |
+  | `changed_when: true` on a role task | `converge.sh` | the `changed=0` check |
+
 - [ ] **Step 10: Commit** as "Make the role work on Ubuntu 24.04 and Debian 13".
 
 ### Task 2: Lint, metadata, README and workflow

@@ -119,8 +119,11 @@ Inputs the spec implies, each pinned in Task 1:
   expected failure `object of type 'str' has no attribute 'key'`. Then use
   `item.key | default(item)` in that task. Expected: `tests/converge.sh debian:13` and
   `tests/converge.sh ubuntu:24.04` exit 0.
-- [ ] **Step 9: Revert checks.** Break one thing at a time in a scratch copy of the role, run only the
-  named playbook or check against a converged container, and see exactly the named check fail:
+- [ ] **Step 9: Revert checks.** Run `test.yml` of the finished role once in a new container and save it
+  with `docker commit`. For each row, start a new container from that snapshot, in which fail2ban runs
+  and nothing of `custom.yml` has been planted or removed yet, break that one thing in a scratch copy of
+  the role, and see exactly the named check fail. As a control, the unbroken role passes every playbook
+  and check from the same snapshot. The two `converge.sh` rows run the whole script on their copy.
 
   | Broken on purpose | Run | Must fail at |
   |---|---|---|
@@ -128,13 +131,13 @@ Inputs the spec implies, each pinned in Task 1:
   | `sshd-ddos` jail back in the defaults | `test.yml` | `fail2ban-client -t` |
   | `filter = <jail name>` forced again | `custom.yml` | `fail2ban-client -t`, for `postfix-sasl` |
   | the jail's own `filter` key not written | `custom.yml` | `fail2ban-client -t`, for `other-app` |
-  | custom filters not uploaded | `custom.yml`, new container | `fail2ban-client -t`, for `custom-app` |
+  | custom filters not uploaded | `custom.yml` | `fail2ban-client -t`, for `custom-app` |
   | `maxretry` not written | `custom.yml` | the `maxretry` assertion |
   | the `fail2ban_actions` condition removed | `custom.yml` | the `unlisted.conf` assertion |
   | `mode: '0644'` on the action upload | `custom.yml` | the `listed.conf` mode assertion |
   | only `{key: name}` accepted for removal | `custom.yml` | the removal task, on a plain name |
   | only plain names accepted for removal | `custom.yml` | the `legacy.conf` assertion |
-  | `listen: restart_fail2ban` removed | `custom.yml`, new container | the planting task's notify |
+  | `listen: restart_fail2ban` removed | `custom.yml` | the planting task's notify |
   | the version left out of the package name | package check 1 | the play passes, so the script fails |
   | the two original package tasks restored | package check 2 | fail2ban is still installed |
   | a bare `ansible_os_family` | `converge.sh` | the deprecation check |

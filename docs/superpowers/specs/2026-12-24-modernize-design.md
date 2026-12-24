@@ -1,6 +1,6 @@
 # Modernize the fail2ban role
 
-**Status:** In progress
+**Status:** Implemented in #12
 **Sign-off:** Michael, 2026-12-24: "I follow your recommendations"
 **Size:** about 280 lines of non-test code, added plus deleted: about 200 in the role (`tasks/`,
 `templates/`, `defaults/`, `handlers/`, `meta/`, 170 lines today, most of which change) and about 80

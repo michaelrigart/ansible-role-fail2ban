@@ -1,5 +1,7 @@
 # Modernize the fail2ban role: implementation plan
 
+**Status:** Implemented in #12. Do not run it again.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan
 > task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

@@ -1,0 +1,47 @@
+---
+name: CI
+
+"on":
+  pull_request:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install --requirement tests/requirements.txt
+      - name: Check the syntax
+        shell: bash
+        run: |
+          for playbook in tests/test.yml tests/custom.yml; do
+            ansible-playbook --inventory tests/inventory --syntax-check "$playbook" 2>&1 | tee --append syntax.log
+          done
+          if grep 'DEPRECATION WARNING' syntax.log; then exit 1; fi
+      - name: Lint
+        run: ansible-lint --strict
+
+  converge:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - ubuntu:24.04
+          - debian:13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install --requirement tests/requirements.txt
+      - name: Apply the role
+        run: tests/converge.sh ${{ matrix.image }}

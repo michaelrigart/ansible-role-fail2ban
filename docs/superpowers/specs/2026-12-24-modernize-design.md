@@ -93,8 +93,8 @@ The role is updated in place. File layout, variable names and tags stay as they 
 - **Package.** An empty `fail2ban_pkg_version` behaves like an unset one, as the README says. The
   EPEL task stays for RedHat systems other than Fedora; `yum` is now only an alias for `dnf`, so it
   uses the generic package module.
-- **Handler.** It is renamed to satisfy the linter and listens to `restart_fail2ban`, so playbooks
-  that notify the old name keep working.
+- **Handler.** It keeps its name, `restart_fail2ban`, and the lint rule on names is skipped on that
+  line. Changed after sign-off: see Decisions made without you.
 - **Syntax.** Full module names, `loop` instead of `with_*`, `ansible_facts[...]`, real booleans and
   quoted modes.
 - **Permissions of uploaded filters and actions** stay as they are now: the role sets no mode, so a
@@ -156,3 +156,15 @@ read-only permissions. One job runs the syntax check and `ansible-lint`; a secon
   developer's machine, and the workflow has no secrets.
 - **RedHat and Fedora can break unnoticed later,** because CI does not cover them. The README says
   which systems CI tests.
+
+## Decisions made without you
+
+1. **The handler keeps its name.** The signed design renamed it for the linter and let it listen to
+   `restart_fail2ban`. The final review showed what that breaks: a playbook that defines its own
+   `restart_fail2ban`, for example to reload instead of restart, replaces the role's handler today,
+   and after the rename both would run. No OS forces that change.
+   - Options: rename and describe the change in the README, or keep the name and skip the lint rule
+     `name[casing]` on that line.
+   - Taken: keep the name. Nothing changes for users, and the handler needs no `listen`.
+   - To reverse: name the handler `Restart fail2ban`, add `listen: restart_fail2ban`, and add the
+     change to the README.

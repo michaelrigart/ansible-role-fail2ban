@@ -27,7 +27,8 @@ what CI and developers both run.
 
 Inputs the spec implies, each pinned in Task 1:
 
-1. A pinned package version (`fail2ban_pkg_version: '=1.1.0-8'`): installs that version.
+1. A package version (`fail2ban_pkg_version: '=1.1.0-8'`): exactly that version is requested, and an
+   empty one leaves the state variable in charge.
 2. Real YAML values in a jail (`enabled: true`, `maxretry: 3`): fail2ban accepts them.
 3. A jail with its own `filter` key: uses that filter and not its name.
 4. A playbook that notifies `restart_fail2ban`: the handler is found.
@@ -58,9 +59,12 @@ Inputs the spec implies, each pinned in Task 1:
   - has one function `converge <playbook> [args]` that runs
     `ansible-playbook -i "<container>," -u root -e ansible_connection=community.docker.docker`,
     fails when the play fails, and fails when the output has `[DEPRECATION WARNING]`;
-  - calls it twice for `test.yml`, then twice for `custom.yml`, then once more for `custom.yml` with
-    `fail2ban_pkg_version` set to `=<installed version>`; every call after a playbook's first must
-    report `changed=0`.
+  - calls it twice for `test.yml`, then twice for `custom.yml`; the second call of each must report
+    `changed=0`;
+  - then makes two package checks with `custom.yml --tags package`. With
+    `fail2ban_pkg_version: '=0.0-none'` the play must fail and name `0.0-none` in its error, which a
+    role that ignores the version does not do. With the empty version and `fail2ban_pkg_state: absent`
+    fail2ban must be gone afterwards, which it is not when a second task installs it again.
 - [ ] **Step 2: The defaults test.** `tests/test.yml` applies `role: "{{ playbook_dir | dirname }}"`
   with `become: true`, then:
 
@@ -116,7 +120,8 @@ Inputs the spec implies, each pinned in Task 1:
   `item.key | default(item)` in that task. Expected: `tests/converge.sh debian:13` and
   `tests/converge.sh ubuntu:24.04` exit 0.
 - [ ] **Step 9: Revert checks.** One at a time, undo and see `converge.sh` fail, then restore: the
-  forced `filter` line, `listen: restart_fail2ban`, and the missing `mode` (set `0644`).
+  forced `filter` line, `listen: restart_fail2ban`, the missing `mode` (set `0644`), the version in the
+  package name, and the single package task (restore the two original ones).
 - [ ] **Step 10: Commit** as "Make the role work on Ubuntu 24.04 and Debian 13".
 
 ### Task 2: Lint, metadata, README and workflow
@@ -152,7 +157,20 @@ Inputs the spec implies, each pinned in Task 1:
 
 - [ ] **Step 1:** In a scratch copy of the repository, change the Dockerfile and the `apt-get update`
   line to their `dnf` counterparts, and run `tests/converge.sh rockylinux/rockylinux:10` and
-  `tests/converge.sh fedora:45`. Expected: both exit 0. `postfix-sasl` and the package-version call
-  may need the RedHat spelling in that copy (`-<version>` in place of `=<version>`).
+  `tests/converge.sh fedora:45`. Expected: both exit 0. The version check needs the RedHat spelling in
+  that copy (`-0.0-none`).
 - [ ] **Step 2:** Fix a cause inside the role in the role, with both Debian-family runs repeated.
   Record the result for the PR.
+
+### Task 4: The workflow is green on the pull request
+
+**Depends on:** Tasks 2 and 3, the final review and the pre-merge review
+
+**Files:** none, unless a job fails.
+
+- [ ] **Step 1:** Push `feat/modernize` by name and open the pull request against `master`.
+- [ ] **Step 2:** Poll `gh pr checks` until every job has finished. Expected: `lint`,
+  `converge (ubuntu:24.04)` and `converge (debian:13)` all pass, on the pull request's head commit.
+- [ ] **Step 3:** On a failure, read the job's log and fix the cause on the branch, with a fresh
+  pre-merge review. When systemd does not start on the runner, change the container options or the way
+  it is started; both OSes stay in the matrix. When nothing works, done-when 4 is reported as not met.

@@ -1,6 +1,7 @@
 ---
 
-- name: restart_fail2ban
-  service:
+- name: Restart fail2ban
+  ansible.builtin.service:
     name: fail2ban
     state: restarted
+  listen: restart_fail2ban

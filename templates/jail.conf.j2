@@ -1,6 +1,5 @@
 [{{ item.key }}]
 
-filter = {{ item.value['filter']|default(item.key) }}
-{% for key, value in item.value.iteritems() if not key == 'filter' %}
+{% for key, value in item.value.items() %}
 {{ key }} = {{ value }}
 {% endfor %}

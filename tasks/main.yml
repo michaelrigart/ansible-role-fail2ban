@@ -1,13 +1,15 @@
 ---
 
-- import_tasks: package.yml
+- name: Install the package
+  ansible.builtin.import_tasks: package.yml
   tags: package
 
-- import_tasks: configuration.yml
+- name: Configure Fail2Ban
+  ansible.builtin.import_tasks: configuration.yml
   tags: configuration
 
-- name: start/stop fail2ban service
-  service:
+- name: Start/stop fail2ban service
+  ansible.builtin.service:
     name: fail2ban
     state: '{{ fail2ban_service_state }}'
     enabled: '{{ fail2ban_service_enabled }}'

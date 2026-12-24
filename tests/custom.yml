@@ -1,0 +1,88 @@
+---
+# Runs on a host where test.yml has run.
+- name: Apply the role with other settings
+  hosts: all
+  become: true
+  vars:
+    fail2ban_pkg_version: ''
+    fail2ban_upload_filters_path: "{{ playbook_dir }}/files/filters"
+    fail2ban_upload_actions_path: "{{ playbook_dir }}/files/actions"
+    fail2ban_actions:
+      - listed.conf
+    fail2ban_jails:
+      custom-app:
+        enabled: true
+        backend: systemd
+        port: http
+        maxretry: 3
+      other-app:
+        enabled: 'true'
+        backend: systemd
+        port: http
+        filter: custom-app
+      postfix-sasl:
+        enabled: 'true'
+    remove_fail2ban_jails:
+      - sshd
+      - never-there
+      - - key: legacy
+  pre_tasks:
+    - name: Plant a jail and a restricted action from an earlier setup
+      ansible.builtin.shell: |
+        umask 077
+        printf '[legacy]\nenabled = false\n' > {{ fail2ban_jail_path }}/legacy.conf
+        echo '# old' > {{ fail2ban_action_path }}/listed.conf
+        touch /var/tmp/fail2ban-planted
+      args:
+        creates: /var/tmp/fail2ban-planted
+      notify: restart_fail2ban
+  roles:
+    - role: "{{ playbook_dir | dirname }}"
+  post_tasks:
+    - name: Check the configuration
+      ansible.builtin.command: fail2ban-client -t
+      changed_when: false
+
+    - name: Read the running jails
+      ansible.builtin.command: "fail2ban-client {{ item }}"
+      register: client
+      changed_when: false
+      retries: 5
+      delay: 1
+      until: client.rc == 0
+      loop:
+        - status
+        - get custom-app maxretry
+        - get custom-app failregex
+        - get other-app failregex
+
+    - name: Check the running jails
+      ansible.builtin.assert:
+        that:
+          - "'postfix-sasl' in client.results[0].stdout"
+          - client.results[1].stdout == '3'
+          - "'custom-app: login failed from' in client.results[2].stdout"
+          - "'custom-app: login failed from' in client.results[3].stdout"
+
+    - name: Look at the files on the host
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: files
+      loop:
+        - "{{ fail2ban_action_path }}/listed.conf"
+        - "{{ fail2ban_action_path }}/unlisted.conf"
+        - "{{ fail2ban_jail_path }}/sshd.conf"
+        - "{{ fail2ban_jail_path }}/legacy.conf"
+
+    - name: Check the uploaded actions
+      ansible.builtin.assert:
+        that:
+          - files.results[0].stat.checksum == lookup('ansible.builtin.file', 'files/actions/listed.conf', rstrip=false) | hash('sha1')
+          - files.results[0].stat.mode == '0600'
+          - not files.results[1].stat.exists
+
+    - name: Check the removed jails
+      ansible.builtin.assert:
+        that:
+          - not files.results[2].stat.exists
+          - not files.results[3].stat.exists

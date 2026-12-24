@@ -9,7 +9,7 @@ fail2ban_upload_actions_path: "{{ role_path }}/files/actions"
 fail2ban_pkg_state: present
 fail2ban_pkg_version:
 fail2ban_service_state: started
-fail2ban_service_enabled: yes
+fail2ban_service_enabled: true
 fail2ban_config:
   ignoreip: 127.0.0.1/8
   bantime: 600
@@ -19,12 +19,7 @@ fail2ban_jails:
   sshd:
     enabled: 'true'
     port: 'ssh'
-    logpath: '/var/log/auth.log'
-    maxretry: '6'
-  sshd-ddos:
-    enabled: 'true'
-    port: 'ssh'
-    logpath: '/var/log/auth.log'
+    mode: 'ddos'
     maxretry: '6'
 remove_fail2ban_jails: []
 fail2ban_actions: []

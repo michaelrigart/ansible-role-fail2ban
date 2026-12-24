@@ -1,6 +1,6 @@
 ---
 
-- name: restart_fail2ban
-  service:
+- name: restart_fail2ban # noqa: name[casing]
+  ansible.builtin.service:
     name: fail2ban
     state: restarted

@@ -1,0 +1,4 @@
+---
+# The role has no requirements to install. Online, the linter also wants a
+# Galaxy namespace in meta/main.yml, which only accepts lower case.
+offline: true

@@ -1,23 +1,27 @@
 ---
 galaxy_info:
+  role_name: fail2ban
   author: Michaël Rigart
-  description: An ansible role for installing and configuring fail2ban. This role enables you to customize your local jail as well as configuring custom filters and actions.
+  description: >-
+    An ansible role for installing and configuring fail2ban. This role enables you to customize your
+    local jail as well as configuring custom filters and actions.
   company: Netronix.be
   license: GPLv3
-  min_ansible_version: 2.4
+  min_ansible_version: "2.21"
   platforms:
     - name: Ubuntu
       versions:
-        - xenial
-        - precise
+        - noble
     - name: Debian
       versions:
-        - jessie
-        - stretch
+        - trixie
+    - name: EL
+      versions:
+        - "10"
     - name: Fedora
-      version:
+      versions:
         - all
-  categories:
+  galaxy_tags:
     - monitoring
     - networking
 dependencies: []

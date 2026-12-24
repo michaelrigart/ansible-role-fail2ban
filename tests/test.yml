@@ -1,3 +1,22 @@
-- hosts: all
+---
+- name: Apply the role with its defaults
+  hosts: all
+  become: true
   roles:
-    - { role: ../../ansible-role-fail2ban, become: true }
+    - role: "{{ playbook_dir | dirname }}"
+  post_tasks:
+    - name: Check the configuration
+      ansible.builtin.command: fail2ban-client -t
+      changed_when: false
+
+    - name: Read the rules of the running sshd jail
+      ansible.builtin.command: fail2ban-client get sshd failregex
+      register: sshd_rules
+      changed_when: false
+      retries: 5
+      delay: 1
+      until: sshd_rules.rc == 0
+
+    - name: Check that the ddos rules are loaded
+      ansible.builtin.assert:
+        that: "'identification string' in sshd_rules.stdout"

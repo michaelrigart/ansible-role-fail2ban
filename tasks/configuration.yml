@@ -1,56 +1,55 @@
 ---
-- name: copy configured filters
-  copy:
+# The two upload tasks set no mode: a file restricted on the host, such as an
+# action that holds a token, keeps its permissions.
+- name: Copy configured filters # noqa: risky-file-permissions
+  ansible.builtin.copy:
     src: '{{ item }}'
     dest: '{{ fail2ban_filter_path }}/{{ item | basename }}'
-  with_fileglob: "{{ fail2ban_upload_filters_path }}/*.conf"
+  loop: "{{ query('ansible.builtin.fileglob', fail2ban_upload_filters_path ~ '/*.conf') }}"
   loop_control:
     label: "{{ item | basename }}"
   notify: restart_fail2ban
 
-- name: copy custom actions
-  copy:
+- name: Copy custom actions # noqa: risky-file-permissions
+  ansible.builtin.copy:
     src: '{{ item }}'
-    dest: '{{ fail2ban_action_path }}/{{ item | basename}}'
-  with_fileglob: "{{ fail2ban_upload_actions_path }}/*"
+    dest: '{{ fail2ban_action_path }}/{{ item | basename }}'
+  loop: "{{ query('ansible.builtin.fileglob', fail2ban_upload_actions_path ~ '/*') }}"
   loop_control:
     label: "{{ item | basename }}"
   when: (item | basename) in fail2ban_actions
   notify: restart_fail2ban
 
-- name: set jail.local
-  template:
+- name: Set jail.local
+  ansible.builtin.template:
     src: jail.local.j2
     dest: '{{ fail2ban_path }}/jail.local'
-    mode: 0644
+    mode: '0644'
   notify: restart_fail2ban
 
-- name: ensure {{ fail2ban_jail_path }} exists
-  file:
+- name: Ensure the custom jail directory exists
+  ansible.builtin.file:
     dest: '{{ fail2ban_jail_path }}'
     owner: root
     group: root
     mode: '0755'
     state: directory
-  when: ansible_distribution_release != 'precise'
 
-- name: set custom jails
-  template:
+- name: Set custom jails
+  ansible.builtin.template:
     src: jail.conf.j2
     dest: '{{ fail2ban_jail_path }}/{{ item.key }}.conf'
-    mode: 0644
-  with_dict: '{{ fail2ban_jails }}'
+    mode: '0644'
+  loop: '{{ (fail2ban_jails or {}) | dict2items }}'
   loop_control:
     label: "{{ item.key }}"
   notify: restart_fail2ban
-  when: ansible_distribution_release != 'precise'
 
-- name: remove custom jails
-  file:
-    path: '{{ fail2ban_jail_path }}/{{ item.key }}.conf'
+- name: Remove custom jails
+  ansible.builtin.file:
+    path: '{{ fail2ban_jail_path }}/{{ item.key | default(item) }}.conf'
     state: absent
-  with_items: '{{ remove_fail2ban_jails }}'
+  loop: '{{ [remove_fail2ban_jails] | flatten(levels=2, skip_nulls=false) }}'
   loop_control:
-    label: "{{ item.key }}"
+    label: "{{ item.key | default(item) }}"
   notify: restart_fail2ban
-  when: ansible_distribution_release != 'precise'

@@ -64,19 +64,19 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-     - { role: MichaelRigart.fail2ban, become: true }
+     - { role: michaelrigart.fail2ban, become: true }
 ```
 
 Testing
 -------
 
-`tests/converge.sh` applies the role in a systemd container and checks the result. It needs Docker and the packages in
+`tests/run.sh` applies the role in a systemd container and checks the result. It needs Docker and the packages in
 `tests/requirements.txt`:
 
 ```shell
 pip install --requirement tests/requirements.txt
-tests/converge.sh ubuntu:24.04
-tests/converge.sh debian:13
+tests/run.sh ubuntu:24.04
+tests/run.sh debian:13
 ```
 
 License

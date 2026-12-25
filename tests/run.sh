@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Apply the role for real in a systemd container: tests/converge.sh <image>
+# Apply the role for real in a systemd container: tests/run.sh <image>
 set -euo pipefail
 
-image=${1:?usage: tests/converge.sh <image>}
+image=${1:?usage: tests/run.sh <image>}
 tests=$(cd "$(dirname "$0")" && pwd)
 tag="fail2ban-test-${image//[^a-z0-9]/-}"
 container=
@@ -33,8 +33,12 @@ converge() {
   grep --quiet 'changed=0 ' "$log" || fail "second run of $1 changed something"
 }
 
+if [[ $image == debian:13 ]]; then
+  (cd "$tests/.." && ansible-lint --strict --offline --config-file /dev/null) || fail "the default lint rules found a problem"
+fi
+
 docker build --quiet --build-arg "BASE=$image" --tag "$tag" "$tests/container"
-container=$(docker create --privileged --cgroupns=private "$tag")
+container=$(docker create --name "$tag-$$" --privileged --cgroupns=private "$tag")
 container=${container:0:12}
 docker start "$container"
 for _ in {1..60}; do

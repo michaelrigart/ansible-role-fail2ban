@@ -1,2 +1,4 @@
-ansible==14.2.0
+ansible==14.7.0
+ansible-core==2.21.7
 ansible-lint==26.11.1
+cryptography==50.0.2

@@ -86,7 +86,10 @@ aliases `v1.0.0` is published.
   jobs fail at `Check the running jails`, and `ci` is red, not skipped. Then put the branch back on the
   reviewed head with `--force-with-lease`, and wait for green.
 
-Steps 2 and 3 were read from the result of each job and step, not from the log lines.
+Step 2 is read from the results: `tests/run.sh` prints `PASSED` as its last command and stops at any failure
+before it. For Step 3, [the broken run](https://github.com/michaelrigart/ansible-role-fail2ban/actions/runs/51711580258)
+reported the failing task as an annotation through a temporary line in `tests/run.sh`: both `role` jobs failed at
+`Check the running jails`, on `client.results[1].stdout == '4'`, and `ci` was red.
 
 ## Task 5: Keep the lint rules that the shared profile leaves out
 

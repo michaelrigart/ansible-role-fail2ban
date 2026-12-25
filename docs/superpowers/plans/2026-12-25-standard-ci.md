@@ -3,7 +3,7 @@
 > **For agentic workers:** the line's own session does these tasks in order (superpowers:executing-plans).
 > Steps use checkboxes for tracking.
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
 
 **Goal:** the fail2ban role runs the standard CI and is ready to publish from a version tag.
 
@@ -40,12 +40,12 @@ aliases `v1.0.0` is published.
 
 **Files:** rename `tests/converge.sh` to `tests/run.sh`; modify `tests/requirements.txt`, `README.md`
 
-- [ ] **Step 1:** Rename with `git mv`. Change only the usage texts to `tests/run.sh <image>`, and name the
+- [x] **Step 1:** Rename with `git mv`. Change only the usage texts to `tests/run.sh <image>`, and name the
   container after its image tag and the process id (`docker create --name "$tag-$$"`).
-- [ ] **Step 2:** Set the four pins in `tests/requirements.txt`, and `tests/run.sh` in the README.
-- [ ] **Step 3:** `bash -n tests/run.sh` passes, and `tests/run.sh` without an argument prints the usage line and
+- [x] **Step 2:** Set the four pins in `tests/requirements.txt`, and `tests/run.sh` in the README.
+- [x] **Step 3:** `bash -n tests/run.sh` passes, and `tests/run.sh` without an argument prints the usage line and
   exits non-zero before it calls Docker.
-- [ ] **Step 4:** Commit: `Start the role's tests with the standard script name`
+- [x] **Step 4:** Commit: `Start the role's tests with the standard script name`
 
 ## Task 2: The standard lint and workflow
 
@@ -53,11 +53,11 @@ aliases `v1.0.0` is published.
 
 **Files:** create `tests/lint.sh`; replace `.ansible-lint` and `.github/workflows/ci.yml`
 
-- [ ] **Step 1:** Copy the three files from `feat/standard-ci` of aliases, or from its `main` once merged,
+- [x] **Step 1:** Copy the three files from `feat/standard-ci` of aliases, or from its `main` once merged,
   with the executable bit on `tests/lint.sh`. `git hash-object` gives the same ids as there.
-- [ ] **Step 2:** `tests/lint.sh` passes with the profile `production`. It fails for a task without a name
+- [x] **Step 2:** `tests/lint.sh` passes with the profile `production`. It fails for a task without a name
   in `tests/test.yml`, and for an unknown play key in `tests/custom.yml`. Restore both.
-- [ ] **Step 3:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 3:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 3: Metadata, and ready for review
 
@@ -65,13 +65,13 @@ aliases `v1.0.0` is published.
 
 **Files:** modify `meta/main.yml`, `README.md`
 
-- [ ] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, and use
+- [x] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, and use
   `michaelrigart.fail2ban` in the README's example.
-- [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `fail2ban`, namespace
+- [x] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `fail2ban`, namespace
   `michaelrigart`, no error. `MichaelRigart.` is nowhere in `README.md`, `meta` or `tests`.
-- [ ] **Step 3:** `tests/lint.sh` passes.
-- [ ] **Step 4:** Commit: `Publish under the michaelrigart namespace`
-- [ ] **Step 5:** Right before the final review and the pre-merge review, compare the three copied files with
+- [x] **Step 3:** `tests/lint.sh` passes.
+- [x] **Step 4:** Commit: `Publish under the michaelrigart namespace`
+- [x] **Step 5:** Right before the final review and the pre-merge review, compare the three copied files with
   aliases again. If they changed there, copy them again first.
 
 ## Task 4: On GitHub

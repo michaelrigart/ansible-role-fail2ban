@@ -33,6 +33,10 @@ converge() {
   grep --quiet 'changed=0 ' "$log" || fail "second run of $1 changed something"
 }
 
+if [[ $image == debian:13 ]]; then
+  (cd "$tests/.." && ansible-lint --strict --offline --config-file /dev/null) || fail "the default lint rules found a problem"
+fi
+
 docker build --quiet --build-arg "BASE=$image" --tag "$tag" "$tests/container"
 container=$(docker create --name "$tag-$$" --privileged --cgroupns=private "$tag")
 container=${container:0:12}

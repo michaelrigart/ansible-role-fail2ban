@@ -3,7 +3,7 @@
 > **For agentic workers:** the line's own session does these tasks in order (superpowers:executing-plans).
 > Steps use checkboxes for tracking.
 
-**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
+**Status:** Implemented in #14
 
 **Goal:** the fail2ban role runs the standard CI and is ready to publish from a version tag.
 
@@ -78,27 +78,47 @@ aliases `v1.0.0` is published.
 
 **Depends on:** Tasks 1 to 3, the final review and Codex's approval
 
-- [ ] **Step 1:** Push the branch and open the pull request, with the table below, a link to the spec, and
+- [x] **Step 1:** Push the branch and open the pull request, with the table below, a link to the spec, and
   the hold until aliases `v1.0.0` is published and the copied files still match.
-- [ ] **Step 2:** `lint`, both `role` jobs and `ci` are green, each `role` job ends with `PASSED on <image>`, and
+- [x] **Step 2:** `lint`, both `role` jobs and `ci` are green, each `role` job ends with `PASSED on <image>`, and
   `publish` is skipped.
-- [ ] **Step 3:** Push one commit in which `tests/custom.yml` expects `maxretry` `4` instead of `3`. Both `role`
+- [x] **Step 3:** Push one commit in which `tests/custom.yml` expects `maxretry` `4` instead of `3`. Both `role`
   jobs fail at `Check the running jails`, and `ci` is red, not skipped. Then put the branch back on the
   reviewed head with `--force-with-lease`, and wait for green.
 
+Steps 2 and 3 were read from the result of each job and step, not from the log lines.
+
+## Task 5: Keep the lint rules that the shared profile leaves out
+
+**Depends on:** Tasks 1 and 2
+
+**Files:** modify `tests/run.sh`
+
+Added after Task 4 by [decision 2 of the spec](https://github.com/michaelrigart/ansible-role-aliases/blob/d231b8c5c2cf5eb5d8bee4ee9a81eef409972185/docs/superpowers/specs/2026-12-25-standard-ci-design.md#decisions-made-without-you):
+the profile `production` switches off the rules `args`, `complexity`, `event-query`, `loop-var-prefix` and
+`run-once`, which the old CI ran.
+
+- [x] **Step 1:** For `debian:13`, `tests/run.sh` first runs the old command,
+  `ansible-lint --strict --offline --config-file /dev/null`. A finding fails the run before Docker is called.
+- [x] **Step 2:** With an unknown option for `ansible.builtin.file` in `tasks/configuration.yml`, `tests/lint.sh`
+  passes and `tests/run.sh debian:13` fails. Restore it. A stand-in for `docker` keeps this without a container.
+- [x] **Step 3:** Commit: `Keep the lint rules that the shared profile leaves out`
+- [ ] **Step 4:** A new review of the head, then `lint`, both `role` jobs and `ci` are green on the pull request.
+
 ## Old and new
 
-`tests/test.yml` and `tests/custom.yml` do not change, and `tests/run.sh` is `tests/converge.sh` with another
-name, so each check below that runs in one of them stays as it is.
+`tests/test.yml` and `tests/custom.yml` do not change. `tests/run.sh` is `tests/converge.sh` with a new name, a
+name for its container and the lint run of Task 5, so each check below that runs in one of them stays as it is.
 
 | Today | Where it runs now |
 |---|---|
-| Runner `ubuntu-24.04`, Python 3.13, read-only token | the same, in every job of `ci.yml` |
+| Runner `ubuntu-24.04`, Python 3.13, read-only token | the same; the `ci` job needs no Python |
 | On pull requests and pushes to `main` | the same, and on version tags |
 | `ansible` 14.2.0, `ansible-lint` 26.11.1 | `ansible` 14.7.0 with `ansible-core` 2.21.7, the same `ansible-lint` |
 | Syntax check of `tests/test.yml` and `tests/custom.yml` | `tests/lint.sh`, every playbook in `tests/` |
 | No deprecation warning in the syntax check | `tests/lint.sh`, and now in the output of `ansible-lint` too |
 | `ansible-lint --strict`, offline | the same through `.ansible-lint`, plus the profile `production` |
+| The lint rules `args`, `complexity`, `event-query`, `loop-var-prefix` and `run-once` | `tests/run.sh debian:13`, with the old command |
 | `tests/converge.sh` on `ubuntu:24.04` and `debian:13`, one failure stops no other | `tests/run.sh` on both, the same |
 | systemd in the container reaches `running` or `degraded` | `tests/run.sh` |
 | No deprecation warning while the role is applied | `tests/run.sh` |

@@ -1,5 +1,6 @@
 ---
 galaxy_info:
+  namespace: michaelrigart
   role_name: fail2ban
   author: Michaël Rigart
   description: >-

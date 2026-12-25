@@ -64,7 +64,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-     - { role: MichaelRigart.fail2ban, become: true }
+     - { role: michaelrigart.fail2ban, become: true }
 ```
 
 Testing

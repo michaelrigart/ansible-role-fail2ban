@@ -30,7 +30,8 @@ aliases `v1.0.0` is published.
 - Pins, exactly: `ansible==14.7.0`, `ansible-core==2.21.7`, `ansible-lint==26.11.1`,
   `cryptography==50.0.2`. No other dependency.
 - `tasks`, `handlers`, `templates`, `defaults`, `files` and `vars` do not change.
-- One test container at a time, with `fail2ban` in the name of every container and image.
+- Every local `tests/run.sh`, the broken-on-purpose one too, waits its turn in the queue the role lines share:
+  one image per lock, in the background. Every container and image has `fail2ban` in its name.
 - Nothing here pushes a tag.
 
 ## Task 1: One entry point for the tests
@@ -42,8 +43,9 @@ aliases `v1.0.0` is published.
 - [ ] **Step 1:** Rename with `git mv`. Change only the usage texts to `tests/run.sh <image>`, and name the
   container after its image tag and the process id (`docker create --name "$tag-$$"`).
 - [ ] **Step 2:** Set the four pins in `tests/requirements.txt`, and `tests/run.sh` in the README.
-- [ ] **Step 3:** `tests/run.sh ubuntu:24.04`, then `tests/run.sh debian:13`: each ends with
-  `PASSED on <image>`, exit 0. Without an argument: the usage line, non-zero.
+- [ ] **Step 3:** Develop against `tests/run.sh debian:13`, and run `tests/run.sh ubuntu:24.04` once before the
+  pre-merge review: each ends with `PASSED on <image>`, exit 0. Without an argument: the usage line, non-zero.
+  Repeats are left to CI.
 - [ ] **Step 4:** In `tests/custom.yml`, expect `maxretry` `4` instead of `3`: `tests/run.sh debian:13`
   exits non-zero at `Check the running jails`. Restore it.
 - [ ] **Step 5:** Commit: `Start the role's tests with the standard script name`

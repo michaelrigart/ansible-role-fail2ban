@@ -59,9 +59,9 @@ aliases `v1.0.0` is published.
   in `tests/test.yml`, and for an unknown play key in `tests/custom.yml`. Restore both.
 - [ ] **Step 3:** Commit: `Run the standard CI and publish from a version tag`
 
-## Task 3: Metadata
+## Task 3: Metadata, and ready for review
 
-**Depends on:** nothing
+**Depends on:** Task 2 (`tests/lint.sh` and the copied files)
 
 **Files:** modify `meta/main.yml`, `README.md`
 
@@ -71,31 +71,43 @@ aliases `v1.0.0` is published.
   `michaelrigart`, no error. `MichaelRigart.` is nowhere in `README.md`, `meta` or `tests`.
 - [ ] **Step 3:** `tests/lint.sh` passes.
 - [ ] **Step 4:** Commit: `Publish under the michaelrigart namespace`
+- [ ] **Step 5:** Right before the final review and the pre-merge review, compare the three copied files with
+  aliases again. If they changed there, copy them again first.
 
 ## Task 4: On GitHub
 
 **Depends on:** Tasks 1 to 3, the final review and Codex's approval
 
-- [ ] **Step 1:** Compare the three copied files with aliases again, right before the pre-merge review.
-- [ ] **Step 2:** Push the branch and open the pull request, with the table below, a link to the spec, and
+- [ ] **Step 1:** Push the branch and open the pull request, with the table below, a link to the spec, and
   the hold until aliases `v1.0.0` is published and the copied files still match.
-- [ ] **Step 3:** `lint`, both `role` jobs and `ci` are green, each `role` job ends with `PASSED on <image>`, and
+- [ ] **Step 2:** `lint`, both `role` jobs and `ci` are green, each `role` job ends with `PASSED on <image>`, and
   `publish` is skipped.
-- [ ] **Step 4:** Push one commit in which `tests/custom.yml` expects `maxretry` `4` instead of `3`. Both `role`
+- [ ] **Step 3:** Push one commit in which `tests/custom.yml` expects `maxretry` `4` instead of `3`. Both `role`
   jobs fail at `Check the running jails`, and `ci` is red, not skipped. Then put the branch back on the
   reviewed head with `--force-with-lease`, and wait for green.
 
 ## Old and new
 
+`tests/test.yml` and `tests/custom.yml` do not change, and `tests/run.sh` is `tests/converge.sh` with another
+name, so each check below that runs in one of them stays as it is.
+
 | Today | Where it runs now |
 |---|---|
+| Runner `ubuntu-24.04`, Python 3.13, read-only token | the same, in every job of `ci.yml` |
+| On pull requests and pushes to `main` | the same, and on version tags |
+| `ansible` 14.2.0, `ansible-lint` 26.11.1 | `ansible` 14.7.0 with `ansible-core` 2.21.7, the same `ansible-lint` |
 | Syntax check of `tests/test.yml` and `tests/custom.yml` | `tests/lint.sh`, every playbook in `tests/` |
 | No deprecation warning in the syntax check | `tests/lint.sh`, and now in the output of `ansible-lint` too |
 | `ansible-lint --strict`, offline | the same through `.ansible-lint`, plus the profile `production` |
-| `tests/converge.sh` on `ubuntu:24.04` and `debian:13` | `tests/run.sh` on both, with the same checks |
-| Both playbooks twice, the second run without a change | the same, in `tests/run.sh` |
-| An empty list of jails, and one jail name to remove | the same, in `tests/run.sh` |
-| A package version that does not exist fails; removing the package | the same, in `tests/run.sh` |
-| No deprecation warning while the role is applied | the same, in `tests/run.sh` |
-| On pull requests and pushes to `main` | the same, and on version tags |
-| `ansible` 14.2.0, `ansible-lint` 26.11.1 | `ansible` 14.7.0 with `ansible-core` 2.21.7, the same `ansible-lint` |
+| `tests/converge.sh` on `ubuntu:24.04` and `debian:13`, one failure stops no other | `tests/run.sh` on both, the same |
+| systemd in the container reaches `running` or `degraded` | `tests/run.sh` |
+| No deprecation warning while the role is applied | `tests/run.sh` |
+| Each playbook applies, and its second run changes nothing | `tests/run.sh` |
+| The defaults: `fail2ban-client -t` passes, and the running `sshd` jail has the `ddos` rules | `tests/test.yml` |
+| Other settings: `fail2ban-client -t` passes, and `postfix-sasl` runs | `tests/custom.yml` |
+| `custom-app` runs with `maxretry` 3, and it and `other-app` use the uploaded filter | `tests/custom.yml` |
+| A listed action is uploaded and keeps mode `0600`; an unlisted one is not uploaded | `tests/custom.yml` |
+| The jails `sshd` and `legacy` are removed, and a name that was never there is accepted | `tests/custom.yml` |
+| An empty list of jails is accepted, and a single name removes `postfix-sasl` | `tests/run.sh` |
+| A version that does not exist fails, and the output shows it was requested | `tests/run.sh` |
+| State `absent` with an empty version: the play passes and `fail2ban-client` is gone | `tests/run.sh` |

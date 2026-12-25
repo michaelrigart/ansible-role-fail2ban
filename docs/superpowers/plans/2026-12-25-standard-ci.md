@@ -1,0 +1,98 @@
+# Standard CI for the fail2ban role
+
+> **For agentic workers:** the line's own session does these tasks in order (superpowers:executing-plans).
+> Steps use checkboxes for tracking.
+
+**Status:** In progress
+
+**Goal:** the fail2ban role runs the standard CI and is ready to publish from a version tag.
+
+**Spec:** [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md)
+in `michaelrigart/ansible-role-aliases`, signed in that commit. This is fail2ban's part of step 3. All
+role lines run at the same time, by Michael's request of 2026-12-25, so this pull request waits until
+aliases `v1.0.0` is published.
+
+**Size:** about 130 lines of non-test code, most of them the copied workflow.
+
+## What is special here
+
+- `tests/converge.sh <image>` already runs on the host and does everything for one image. It becomes
+  `tests/run.sh`. There is no `tests/cases.sh`: no script runs inside the container, because Ansible
+  applies the playbooks from the host over its Docker connection.
+- That connection is in the collection `community.docker`, so `tests/requirements.txt` keeps `ansible`.
+- `tests/test.yml` and `tests/custom.yml` are the only YAML files directly in `tests/`, and both are
+  playbooks. Nothing moves.
+
+## Global constraints
+
+- `.github/workflows/ci.yml`, `tests/lint.sh` and `.ansible-lint` equal those of aliases byte for byte.
+  This role has no allowed difference.
+- Pins, exactly: `ansible==14.7.0`, `ansible-core==2.21.7`, `ansible-lint==26.11.1`,
+  `cryptography==50.0.2`. No other dependency.
+- `tasks`, `handlers`, `templates`, `defaults`, `files` and `vars` do not change.
+- One test container at a time, with `fail2ban` in the name of every container and image.
+- Nothing here pushes a tag.
+
+## Task 1: One entry point for the tests
+
+**Depends on:** nothing
+
+**Files:** rename `tests/converge.sh` to `tests/run.sh`; modify `tests/requirements.txt`, `README.md`
+
+- [ ] **Step 1:** Rename with `git mv`. Change only the usage texts to `tests/run.sh <image>`, and name the
+  container after its image tag and the process id (`docker create --name "$tag-$$"`).
+- [ ] **Step 2:** Set the four pins in `tests/requirements.txt`, and `tests/run.sh` in the README.
+- [ ] **Step 3:** `tests/run.sh ubuntu:24.04`, then `tests/run.sh debian:13`: each ends with
+  `PASSED on <image>`, exit 0. Without an argument: the usage line, non-zero.
+- [ ] **Step 4:** In `tests/custom.yml`, expect `maxretry` `4` instead of `3`: `tests/run.sh debian:13`
+  exits non-zero at `Check the running jails`. Restore it.
+- [ ] **Step 5:** Commit: `Start the role's tests with the standard script name`
+
+## Task 2: The standard lint and workflow
+
+**Depends on:** Task 1 (the workflow calls `tests/run.sh`)
+
+**Files:** create `tests/lint.sh`; replace `.ansible-lint` and `.github/workflows/ci.yml`
+
+- [ ] **Step 1:** Copy the three files from `feat/standard-ci` of aliases, or from its `main` once merged,
+  with the executable bit on `tests/lint.sh`. `git hash-object` gives the same ids as there.
+- [ ] **Step 2:** `tests/lint.sh` passes with the profile `production`. It fails for a task without a name
+  in `tests/test.yml`, and for an unknown play key in `tests/custom.yml`. Restore both.
+- [ ] **Step 3:** Commit: `Run the standard CI and publish from a version tag`
+
+## Task 3: Metadata
+
+**Depends on:** nothing
+
+**Files:** modify `meta/main.yml`, `README.md`
+
+- [ ] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`, and use
+  `michaelrigart.fail2ban` in the README's example.
+- [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `fail2ban`, namespace
+  `michaelrigart`, no error. `MichaelRigart.` is nowhere in `README.md`, `meta` or `tests`.
+- [ ] **Step 3:** `tests/lint.sh` passes.
+- [ ] **Step 4:** Commit: `Publish under the michaelrigart namespace`
+
+## Task 4: On GitHub
+
+**Depends on:** Tasks 1 to 3, the final review and Codex's approval
+
+- [ ] **Step 1:** Compare the three copied files with aliases again, right before the pre-merge review.
+- [ ] **Step 2:** Push the branch and open the pull request, with the table below, a link to the spec, and
+  the hold until aliases `v1.0.0` is published and the copied files still match.
+- [ ] **Step 3:** `lint`, both `role` jobs and `ci` are green; `publish` is skipped.
+
+## Old and new
+
+| Today | Where it runs now |
+|---|---|
+| Syntax check of `tests/test.yml` and `tests/custom.yml` | `tests/lint.sh`, every playbook in `tests/` |
+| No deprecation warning in the syntax check | `tests/lint.sh`, and now in the output of `ansible-lint` too |
+| `ansible-lint --strict`, offline | the same through `.ansible-lint`, plus the profile `production` |
+| `tests/converge.sh` on `ubuntu:24.04` and `debian:13` | `tests/run.sh` on both, with the same checks |
+| Both playbooks twice, the second run without a change | the same, in `tests/run.sh` |
+| An empty list of jails, and one jail name to remove | the same, in `tests/run.sh` |
+| A package version that does not exist fails; removing the package | the same, in `tests/run.sh` |
+| No deprecation warning while the role is applied | the same, in `tests/run.sh` |
+| On pull requests and pushes to `main` | the same, and on version tags |
+| `ansible` 14.2.0, `ansible-lint` 26.11.1 | `ansible` 14.7.0 with `ansible-core` 2.21.7, the same `ansible-lint` |

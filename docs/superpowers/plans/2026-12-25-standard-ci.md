@@ -30,8 +30,8 @@ aliases `v1.0.0` is published.
 - Pins, exactly: `ansible==14.7.0`, `ansible-core==2.21.7`, `ansible-lint==26.11.1`,
   `cryptography==50.0.2`. No other dependency.
 - `tasks`, `handlers`, `templates`, `defaults`, `files` and `vars` do not change.
-- Every local `tests/run.sh`, the broken-on-purpose one too, waits its turn in the queue the role lines share:
-  one image per lock, in the background. Every container and image has `fail2ban` in its name.
+- The role's tests run on GitHub only, in the CI of the pull request. Locally only checks without a container
+  run: `tests/lint.sh`, the shell syntax and the metadata.
 - Nothing here pushes a tag.
 
 ## Task 1: One entry point for the tests
@@ -43,12 +43,9 @@ aliases `v1.0.0` is published.
 - [ ] **Step 1:** Rename with `git mv`. Change only the usage texts to `tests/run.sh <image>`, and name the
   container after its image tag and the process id (`docker create --name "$tag-$$"`).
 - [ ] **Step 2:** Set the four pins in `tests/requirements.txt`, and `tests/run.sh` in the README.
-- [ ] **Step 3:** Develop against `tests/run.sh debian:13`, and run `tests/run.sh ubuntu:24.04` once before the
-  pre-merge review: each ends with `PASSED on <image>`, exit 0. Without an argument: the usage line, non-zero.
-  Repeats are left to CI.
-- [ ] **Step 4:** In `tests/custom.yml`, expect `maxretry` `4` instead of `3`: `tests/run.sh debian:13`
-  exits non-zero at `Check the running jails`. Restore it.
-- [ ] **Step 5:** Commit: `Start the role's tests with the standard script name`
+- [ ] **Step 3:** `bash -n tests/run.sh` passes, and `tests/run.sh` without an argument prints the usage line and
+  exits non-zero before it calls Docker.
+- [ ] **Step 4:** Commit: `Start the role's tests with the standard script name`
 
 ## Task 2: The standard lint and workflow
 
@@ -82,7 +79,11 @@ aliases `v1.0.0` is published.
 - [ ] **Step 1:** Compare the three copied files with aliases again, right before the pre-merge review.
 - [ ] **Step 2:** Push the branch and open the pull request, with the table below, a link to the spec, and
   the hold until aliases `v1.0.0` is published and the copied files still match.
-- [ ] **Step 3:** `lint`, both `role` jobs and `ci` are green; `publish` is skipped.
+- [ ] **Step 3:** `lint`, both `role` jobs and `ci` are green, each `role` job ends with `PASSED on <image>`, and
+  `publish` is skipped.
+- [ ] **Step 4:** Push one commit in which `tests/custom.yml` expects `maxretry` `4` instead of `3`. Both `role`
+  jobs fail at `Check the running jails`, and `ci` is red, not skipped. Then put the branch back on the
+  reviewed head with `--force-with-lease`, and wait for green.
 
 ## Old and new
 
